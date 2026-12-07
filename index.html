@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Äquipotenzial-Rätsel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Physiklabor-Arbeitsblatt, sachlich und spielerisch zugleich
+   IDEA: der elektrolytische Trog / das Feldlinienblatt auf Millimeterpapier, umrandet von einem Buchstabenring
+   PICTURE: das Spielfeld selbst – Ladungen, Feldlinien, Startpunkt, Ring aus Buchstaben-Toren
+   COLOUR and TYPE: Papierweiß, Graphit, Rot (+) und Blau (−) als Ladungsfarben, Grün für „senkrecht“; Archivo + Source Sans 3
+   LAYOUT: Spielfeld groß links, schmale Steuerleiste rechts, Lösungswort-Kacheln darüber; unter 900px gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ec,#16191d);--card:light-dark(#ffffff,#22262c);--ink:light-dark(#1d2228,#e8eaed);--mute:light-dark(#5b636d,#a3abb5);--line:light-dark(#d5d9d2,#353b43);--plus:#d7263d;--minus:#1f6fd1;--ok:#1a9e5a;--warn:#e08a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.4vw,38px);font-weight:800}
+h2{font-size:20px;font-weight:600;margin-bottom:8px}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px)}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:14px}
+header p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.word{display:flex;gap:6px;flex-wrap:wrap}
+.tile{width:40px;height:48px;border-radius:8px;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;font:800 24px Archivo,sans-serif}
+.tile.cur{border-color:var(--ink)}.tile.ok{background:var(--ok);border-color:var(--ok);color:#fff}.tile.bad{background:var(--plus);border-color:var(--plus);color:#fff}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.board{position:relative;aspect-ratio:3/2;background:#fbfbf7;border-radius:14px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(0,0,0,.12);overflow:hidden}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.msg{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);background:#1d2228;color:#fff;padding:8px 14px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.msg.on{opacity:.92}
+aside{background:var(--card);border-radius:14px;padding:18px;border:1px solid var(--line)}
+aside p{margin:0 0 12px}.small{font-size:14px;color:var(--mute)}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text],select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.tile.num{font-size:15px}.tile.mid{background:var(--warn);border-color:var(--warn);color:#fff}
+.seg button{background:var(--bg);color:var(--ink);border:2px solid var(--line)}.seg button.on{border-color:var(--ink);background:var(--card)}
+button{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:0;background:#1d2228;color:#fff;cursor:pointer;width:100%;margin-top:8px}
+:root{--btn:light-dark(#1d2228,#e8eaed)}button{background:var(--btn);color:var(--bg)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;min-height:36px}.chk input{width:20px;height:20px}
+.stat{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;font-variant-numeric:tabular-nums}
+.big{font:800 34px Archivo,sans-serif;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:10px}.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tile{width:32px;height:40px;font-size:20px}.msg{white-space:normal;width:86%;text-align:center;bottom:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Äquipotenzial-Rätsel</h1>
+  <p>Zeichne vom Startpunkt aus die Äquipotenziallinie – immer senkrecht zu den Feldlinien. Je genauer du zeichnest, desto besser dein Ergebnis.</p></div>
+  <div class="word" id="word" aria-label="Lösungswort"></div>
+</header>
+<div class="game">
+  <div>
+    <div class="board" id="board"><canvas id="cv" aria-label="Spielfeld mit elektrischem Feld"></canvas><div class="msg" id="msg"></div></div>
+    <div class="legend">
+      <span><i style="background:#3a404a"></i>Feldlinie</span>
+      <span><i style="background:var(--ok)"></i>senkrecht (unter 12° daneben)</span>
+      <span><i style="background:var(--warn)"></i>12–25° daneben</span>
+      <span><i style="background:var(--plus)"></i>über 25° daneben</span>
+      <span><i style="background:#1a9e5a;opacity:.5"></i>gestrichelt grün: richtige Linie</span>
+      <span><i style="background:#1f6fd1;opacity:.6"></i>gepunktet blau: benachbarte Äquipotenziallinien (Hilfe)</span>
+    </div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+</div>
+<script>
+{
+// ---- Physik & Geometrie (logische Koordinaten 960x640) ----
+const R={x0:36,y0:36,x1:924,y1:604},FW=R.x1-R.x0,FH=R.y1-R.y0,PER=2*(FW+FH);
+const mkRng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hashStr=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0};
+function field(Q,x,y){let ex=0,ey=0;for(const c of Q){const dx=x-c.x,dy=y-c.y,r2=dx*dx+dy*dy+1e-6,r=Math.sqrt(r2),f=1e4*c.q/(r2*r);ex+=f*dx;ey+=f*dy}return[ex,ey]}
+function pot(Q,x,y){let v=0;for(const c of Q)v+=1e4*c.q/Math.hypot(x-c.x,y-c.y);return v}
+const inside=(x,y)=>x>R.x0&&x<R.x1&&y>R.y0&&y<R.y1;
+function edgeOf(s){s=((s%PER)+PER)%PER;if(s<FW)return[0,s/FW];if(s<FW+FH)return[1,(s-FW)/FH];if(s<2*FW+FH)return[2,(s-FW-FH)/FW];return[3,(s-2*FW-FH)/FH]}
+function ptAt(s,d=0){const[e,f]=edgeOf(s),x0=R.x0-d,x1=R.x1+d,y0=R.y0-d,y1=R.y1+d;
+  if(e==0)return[x0+f*(x1-x0),y0];if(e==1)return[x1,y0+f*(y1-y0)];if(e==2)return[x1-f*(x1-x0),y1];return[x0,y1-f*(y1-y0)]}
+function sAt(x,y){const d=[Math.abs(y-R.y0),Math.abs(x-R.x1),Math.abs(y-R.y1),Math.abs(x-R.x0)],e=d.indexOf(Math.min(...d));
+  if(e==0)return x-R.x0;if(e==1)return FW+(y-R.y0);if(e==2)return FW+FH+(R.x1-x);return 2*FW+FH+(R.y1-y)}
+const inward=s=>[[0,1],[-1,0],[0,-1],[1,0]][edgeOf(s)[0]];
+function clipExit(p,q){let t=1;const dx=q[0]-p[0],dy=q[1]-p[1];
+  if(q[0]<R.x0)t=Math.min(t,(R.x0-p[0])/dx);if(q[0]>R.x1)t=Math.min(t,(R.x1-p[0])/dx);
+  if(q[1]<R.y0)t=Math.min(t,(R.y0-p[1])/dy);if(q[1]>R.y1)t=Math.min(t,(R.y1-p[1])/dy);
+  t=Math.max(0,Math.min(1,t));return[Math.min(R.x1,Math.max(R.x0,p[0]+t*dx)),Math.min(R.y1,Math.max(R.y0,p[1]+t*dy))]}
+const plen=P=>{let l=0;for(let i=1;i<P.length;i++)l+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return l};
+
+function tracePot(Q,p0,d0,h=1.5,maxSteps=6000){
+  const V0=pot(Q,p0[0],p0[1]);let p=p0.slice(),dir=d0.slice();const pts=[p.slice()];let minR=1e9;
+  const tan=(x,y)=>{const[ex,ey]=field(Q,x,y),m=Math.hypot(ex,ey);let tx=-ey/m,ty=ex/m;if(tx*dir[0]+ty*dir[1]<0){tx=-tx;ty=-ty}return[tx,ty]};
+  for(let i=0;i<maxSteps;i++){
+    const a=tan(p[0],p[1]),b=tan(p[0]+a[0]*h/2,p[1]+a[1]*h/2);let nx=p[0]+b[0]*h,ny=p[1]+b[1]*h;
+    for(let k=0;k<2;k++){const[ex,ey]=field(Q,nx,ny),g2=ex*ex+ey*ey,dv=V0-pot(Q,nx,ny);let cx=-dv*ex/g2,cy=-dv*ey/g2;const cm=Math.hypot(cx,cy);if(cm>1){cx/=cm;cy/=cm}nx+=cx;ny+=cy}
+    const dm=Math.hypot(nx-p[0],ny-p[1]);dir=[(nx-p[0])/dm,(ny-p[1])/dm];
+    for(const c of Q)minR=Math.min(minR,Math.hypot(nx-c.x,ny-c.y));
+    if(!inside(nx,ny)){if(i<6)return{pts,exited:false,minR};pts.push(clipExit(p,[nx,ny]));return{pts,exited:true,minR}}
+    p=[nx,ny];pts.push(p)}
+  return{pts,exited:false,minR}}
+
+function fieldLines(Q,perUnit){const lines=[];
+  for(const c of Q){const n=Math.min(32,Math.max(12,Math.round(perUnit*Math.abs(c.q)))),sg=c.q>0?1:-1;
+    let ref=Q.filter(o=>o!==c).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
+    const ph=ref?Math.atan2(ref.y-c.y,ref.x-c.x)+Math.PI/n:0;
+    for(let k=0;k<n;k++){const a=ph+2*Math.PI*k/n;let p=[c.x+16*Math.cos(a),c.y+16*Math.sin(a)];const pts=[p];let end=null;
+      for(let i=0;i<3000;i++){const st=(x,y)=>{const[ex,ey]=field(Q,x,y),m=Math.hypot(ex,ey)||1;return[sg*ex/m,sg*ey/m]};
+        const u=st(p[0],p[1]),v=st(p[0]+u[0]*1.25,p[1]+u[1]*1.25),q=[p[0]+v[0]*2.5,p[1]+v[1]*2.5];
+        const hit=Q.find(o=>o!==c&&Math.hypot(q[0]-o.x,q[1]-o.y)<12);
+        if(hit){end=hit;pts.push([hit.x,hit.y]);break}
+        if(!inside(q[0],q[1])){pts.push(clipExit(p,q));break}
+        p=q;pts.push(p)}
+      if(sg<0&&end&&end.q>0)continue;
+      lines.push({pts,sg})}}
+  // Lücken füllen: gleichmäßig verteilte Zusatz-Feldlinien dort, wo bisher keine verlaufen
+  const CS=8,GC=Math.ceil(960/CS),GR=Math.ceil(640/CS),occ=new Int32Array(GC*GR);
+  const cell=(x,y)=>Math.floor(y/CS)*GC+Math.floor(x/CS);
+  const mark=(P,id)=>{for(const p of P){const k=cell(p[0],p[1]);if(k>=0&&k<occ.length)occ[k]=id}};
+  const near=(x,y,r,id)=>{const cx=Math.floor(x/CS),cy=Math.floor(y/CS);for(let j=cy-r;j<=cy+r;j++)for(let i=cx-r;i<=cx+r;i++){if(i<0||j<0||i>=GC||j>=GR)continue;const v=occ[j*GC+i];if(v&&v!==id)return true}return false};
+  lines.forEach((L,i)=>mark(L.pts,i+1));
+  const seeds=[];for(let y=R.y0+14;y<R.y1;y+=22)for(let x=R.x0+14;x<R.x1;x+=22)seeds.push([x,y]);
+  const ord=seeds.map((s,i)=>[(i*7919)%seeds.length,s]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  let id=lines.length+1;
+  const half=(p0,sg,id)=>{let p=p0,pts=[];for(let i=0;i<2000;i++){const st=(x,y)=>{const[ex,ey]=field(Q,x,y),m=Math.hypot(ex,ey)||1;return[sg*ex/m,sg*ey/m]};
+      const u=st(p[0],p[1]),v=st(p[0]+u[0]*1.25,p[1]+u[1]*1.25),q=[p[0]+v[0]*2.5,p[1]+v[1]*2.5];
+      const hit=Q.find(o=>Math.hypot(q[0]-o.x,q[1]-o.y)<14);if(hit){pts.push([hit.x,hit.y]);break}
+      if(!inside(q[0],q[1])){pts.push(clipExit(p,q));break}
+      if(near(q[0],q[1],1,id))break;
+      p=q;pts.push(p)}return pts};
+  for(const s of ord){if(near(s[0],s[1],3,-1)||Q.some(o=>Math.hypot(s[0]-o.x,s[1]-o.y)<40))continue;
+    const f=half(s,1,id),b=half(s,-1,id),pts=b.reverse().concat([s],f);
+    if(plen(pts)<50)continue;lines.push({pts,sg:1});mark(pts,id);id++}
+  return lines}
+
+function genTask(level,rnd,gate){
+  const nQ=2+Math.round(level*3),N=Math.max(8,Math.round(PER/(gate||(88-32*level)))),L=PER/N;
+  for(let att=0;att<400;att++){
+    const Q=[];let tries=0;
+    while(Q.length<nQ&&tries++<500){const x=R.x0+120+rnd()*(FW-240),y=R.y0+110+rnd()*(FH-220);
+      if(Q.some(c=>Math.hypot(c.x-x,c.y-y)<(nQ>3?125:170)))continue;
+      const mag=level<0.25?1:1+Math.floor(rnd()*3);Q.push({x,y,q:(rnd()<.5?1:-1)*mag})}
+    if(Q.length<nQ)continue;
+    if(Q.every(c=>c.q>0))Q[0].q*=-1;if(Q.every(c=>c.q<0))Q[0].q*=-1;
+    const minLen=360+360*level;
+    for(let c=0;c<70;c++){
+      const s=rnd()*PER,[e,f]=edgeOf(s),el=e%2?FH:FW;if(f*el<55||(1-f)*el<55)continue;
+      const p0=ptAt(s),n=inward(s),[ex,ey]=field(Q,p0[0],p0[1]),m=Math.hypot(ex,ey);let t=[-ey/m,ex/m];
+      const dot=t[0]*n[0]+t[1]*n[1];if(Math.abs(dot)<.45)continue;if(dot<0)t=[-t[0],-t[1]];
+      const tr=tracePot(Q,p0,t);if(!tr.exited||tr.minR<36)continue;
+      const P=tr.pts,len=plen(P);if(len<minLen)continue;
+      let acc=0,ok=true,Es=[];
+      for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+        const[x,y]=P[i];if(acc>32&&acc<len-32&&Math.min(x-R.x0,R.x1-x,y-R.y0,R.y1-y)<20){ok=false;break}
+        if(i%8==0){const[a,b]=field(Q,x,y);Es.push(Math.hypot(a,b))}}
+      if(!ok)continue;Es.sort((a,b)=>a-b);if(Es[0]<.08*Es[Es.length>>1])continue;
+      const last=P[P.length-1],sx=sAt(last[0],last[1]),ad=Math.abs(sx-s),arc=Math.min(ad,PER-ad);
+      if(arc<3.2*L)continue;
+      const fe=edgeOf(sx),fl=fe[0]%2?FH:FW;if(fe[1]*fl<20||(1-fe[1])*fl<20)continue;
+      return{Q,s0:s,p0,truePath:P,sExit:sx,L,N,off:sx-L/2}}}
+  return null}
+const segIndex=(T,s)=>Math.floor((((s-T.off)%PER)+PER)%PER/T.L);
+
+// Hilfs-Äquipotenziallinien (andere Potenzialwerte als die gesuchte Linie) per Marching Squares
+function helperLines(Q,V0){const h=6,nx=Math.floor(FW/h),ny=Math.floor(FH/h),V=new Float64Array((nx+1)*(ny+1)),bad=new Uint8Array((nx+1)*(ny+1)),all=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=R.x0+i*h,y=R.y0+j*h,k=j*(nx+1)+i;V[k]=pot(Q,x,y);if(Q.some(c=>Math.hypot(x-c.x,y-c.y)<20))bad[k]=1;else all.push(V[k])}
+  all.sort((a,b)=>a-b);let f0=0;while(f0<all.length&&all[f0]<V0)f0++;f0/=all.length;
+  const levels=[];for(let k=1;k<16;k++){const f=k/16;if(Math.abs(f-f0)<.045)continue;levels.push(all[Math.floor(f*all.length)])}
+  const segs=[];
+  for(const lv of levels)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=[j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i];
+    if(k.some(q=>bad[q]))continue;const v=k.map(q=>V[q]),x=R.x0+i*h,y=R.y0+j*h,P=[[x,y],[x+h,y],[x+h,y+h],[x,y+h]],cr=[];
+    for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<lv)!==(b<lv)){const t=(lv-a)/(b-a),p=P[e],q=P[(e+1)%4];cr.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}
+    if(cr.length===2)segs.push(cr[0],cr[1]);else if(cr.length===4){segs.push(cr[0],cr[1],cr[2],cr[3])}}
+  return segs}
+
+const ALPHA="ABCDEFGHIJKLMNOPRSTUVWZ";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),panel=document.getElementById('panel'),wordEl=document.getElementById('word'),msgEl=document.getElementById('msg');
+const S={helpers:false,phase:'setup',mode:'raetsel',niveau:'standard',word:'VOLTA',code:'A1',tasks:[],i:0,hint:true,arrows:false,view:null,revealAll:false};
+try{const m=JSON.parse(localStorage.getItem('aequi-set2')||'{}');Object.assign(S,m)}catch(e){}
+let bg=null,dpr=1;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let msgT;function flash(t){msgEl.textContent=t;msgEl.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>msgEl.classList.remove('on'),2200)}
+
+function devAt(Q,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<1e-6)return 0;const[ex,ey]=field(Q,(a[0]+b[0])/2,(a[1]+b[1])/2),m=Math.hypot(ex,ey)||1;
+  const c=Math.abs((dx*ex+dy*ey)/(l*m));return Math.asin(Math.min(1,c))*180/Math.PI}
+const devCol=d=>d<12?'#1a9e5a':d<25?'#e08a00':'#d7263d';
+
+function makeTasks(){const n=S.word.length,range={einstieg:[0,.45],standard:[0,.85],knifflig:[.35,1]}[S.niveau];
+  const rnd=mkRng(hashStr(S.word+'|'+S.code+'|'+S.niveau));S.tasks=[];
+  for(let i=0;i<n;i++){const lv=range[0]+(range[1]-range[0])*(n>1?i/(n-1):0);const gw={einstieg:[170,135],standard:[130,95],knifflig:[100,72]}[S.niveau],gate=gw[0]+(gw[1]-gw[0])*(n>1?i/(n-1):0);let T=genTask(lv,rnd,gate);if(!T)T=genTask(lv*.7,rnd,gate);
+    const ch=S.word[i];T.letters=[];for(let j=0;j<T.N;j++){let c;do c=ALPHA[Math.floor(rnd()*ALPHA.length)];while(c===ch);T.letters.push(c)}
+    T.letters[0]=ch;T.startSeg=segIndex(T,T.s0);T.letters[T.startSeg]=null;T.user=[];T.dev=[];T.done=false;T.seg=null;T.confirmed=false;T.level=lv;S.tasks.push(T)}}
+
+function buildBg(T){const c=document.createElement('canvas');c.width=960*dpr;c.height=640*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  g.fillStyle='#fbfbf7';g.fillRect(0,0,960,640);
+  g.strokeStyle='rgba(40,120,90,.08)';g.lineWidth=1;for(let x=R.x0;x<=R.x1;x+=12){g.beginPath();g.moveTo(x,R.y0);g.lineTo(x,R.y1);g.stroke()}
+  for(let y=R.y0;y<=R.y1;y+=12){g.beginPath();g.moveTo(R.x0,y);g.lineTo(R.x1,y);g.stroke()}
+  g.save();g.beginPath();g.rect(R.x0,R.y0,FW,FH);g.clip();
+  const per=T.Q.length>3?12:T.Q.length>2?14:18;
+  for(const L of fieldLines(T.Q,per)){const P=L.pts;g.strokeStyle='rgba(50,56,66,.72)';g.lineWidth=1.25;g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const p of P)g.lineTo(p[0],p[1]);g.stroke();
+    const tot=plen(P);if(tot<70)continue;let acc=0,next=Math.min(tot*.45,140);
+    for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc>=next){const[ex,ey]=field(T.Q,P[i][0],P[i][1]),a=Math.atan2(ey,ex);arrow(g,P[i][0],P[i][1],a,7,'rgba(50,56,66,.85)');next+=230;if(next>tot-40)break}}}
+  g.restore();
+  for(const q of T.Q){const col=q.q>0?'#d7263d':'#1f6fd1',dk=q.q>0?'#8f1426':'#0f3f80',gr=g.createRadialGradient(q.x-5,q.y-6,1,q.x,q.y,16);gr.addColorStop(0,col);gr.addColorStop(1,dk);
+    g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.arc(q.x+1.5,q.y+2.5,15,0,7);g.fill();g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,15,0,7);g.fill();
+    g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.beginPath();g.arc(q.x,q.y,13,3.5,4.6);g.stroke();
+    g.fillStyle='#fff';g.font='800 14px Archivo,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText((q.q>0?'+':'−')+(Math.abs(q.q)>1?Math.abs(q.q):''),q.x,q.y+1)}
+  g.strokeStyle='#1d2228';g.lineWidth=1.5;g.strokeRect(R.x0,R.y0,FW,FH);return c}
+function arrow(g,x,y,a,s,col){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col;g.beginPath();g.moveTo(s,0);g.lineTo(-s*.8,-s*.6);g.lineTo(-s*.4,0);g.lineTo(-s*.8,s*.6);g.closePath();g.fill();g.restore()}
+
+function band(s0,s1,col){ctx.strokeStyle=col;ctx.lineWidth=28;ctx.lineCap='butt';ctx.beginPath();for(let s=s0;s<=s1+.01;s+=3){const p=ptAt(Math.min(s,s1),17);s===s0?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1])}ctx.stroke()}
+function cur(){return S.view!=null?S.tasks[S.view]:S.tasks[S.i]}
+
+function render(){const T=cur();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#eceee6';ctx.fillRect(0,0,960,640);if(!T)return;
+  if(!T.bgc||T.bgd!==dpr){T.bgc=buildBg(T);T.bgd=dpr}ctx.drawImage(T.bgc,0,0,960,640);
+  const reveal=T.reveal||S.revealAll;
+  if(S.helpers&&S.phase!=='setup'){if(!T.hl)T.hl=helperLines(T.Q,pot(T.Q,T.p0[0],T.p0[1]));ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(31,111,209,.6)';ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<T.hl.length;k+=2){ctx.moveTo(T.hl[k][0],T.hl[k][1]);ctx.lineTo(T.hl[k+1][0],T.hl[k+1][1])}ctx.stroke();ctx.restore()}
+  if(S.arrows){ctx.save();for(let x=R.x0+24;x<R.x1;x+=40)for(let y=R.y0+24;y<R.y1;y+=40){if(T.Q.some(q=>Math.hypot(q.x-x,q.y-y)<26))continue;const[ex,ey]=field(T.Q,x,y);arrow(ctx,x,y,Math.atan2(ey,ex),6,'rgba(31,111,209,.38)')}ctx.restore()}
+  const Z=S.mode==='ziel';
+  if(!Z)for(let j=0;j<T.N;j++){const a=T.off+j*T.L,b=a+T.L;
+    if(j===T.startSeg)band(a,b,'#dfe3da');
+    if(reveal&&j===0)band(a,b,'#bfe8cf');
+    if(T.seg===j)band(a,b,reveal?(j===0?'#1a9e5a':'#f4b6bf'):'#ffd479');
+    const t0=ptAt(a,1),t1=ptAt(a,34);ctx.strokeStyle='#9aa198';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(t0[0],t0[1]);ctx.lineTo(t1[0],t1[1]);ctx.stroke();
+    const m=ptAt(a+T.L/2,18);ctx.fillStyle=(T.seg===j&&reveal&&j===0)?'#fff':'#1d2228';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=(T.L<56?'700 15px':'700 18px')+' Archivo,sans-serif';ctx.fillText(T.letters[j]??'',m[0],m[1]+1)}
+  if(reveal){ctx.save();ctx.setLineDash([9,7]);ctx.strokeStyle='rgba(26,158,90,.9)';ctx.lineWidth=3.5;ctx.beginPath();T.truePath.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.restore()}
+  const U=T.user;if(U.length>1){ctx.lineCap='round';ctx.lineJoin='round';const colorize=S.hint||reveal;
+    for(let i=1;i<U.length;i++){ctx.strokeStyle=colorize?devCol(T.dev[i]):'#1d2228';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(U[i-1][0],U[i-1][1]);ctx.lineTo(U[i][0],U[i][1]);ctx.stroke()}
+    if(!T.done){const e=U[U.length-1];ctx.fillStyle='#1d2228';ctx.beginPath();ctx.arc(e[0],e[1],5,0,7);ctx.fill()}}
+  const p=T.p0;ctx.fillStyle='#fff';ctx.strokeStyle='#1d2228';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p[0],p[1],9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#1d2228';ctx.beginPath();ctx.arc(p[0],p[1],3.5,0,7);ctx.fill();
+  const lab=(s,t,col)=>{const sp=ptAt(s,18),ed=edgeOf(s)[0];ctx.save();ctx.translate(sp[0],sp[1]);if(ed%2)ctx.rotate(ed==1?Math.PI/2:-Math.PI/2);ctx.font='700 12px Archivo,sans-serif';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,0,1);ctx.restore()};
+  if(Z){const g=T.truePath[T.truePath.length-1];ctx.fillStyle='#fff';ctx.strokeStyle='#d7263d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(g[0],g[1],10,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#d7263d';ctx.beginPath();ctx.arc(g[0],g[1],4.5,0,7);ctx.fill();
+    lab(T.s0,'START','#1d2228');lab(T.sExit,'ZIEL','#d7263d')}
+  else{const sm=T.off+(T.startSeg+.5)*T.L,sp=ptAt(sm,18),ed=edgeOf(sm)[0];ctx.save();ctx.translate(sp[0],sp[1]);if(ed%2)ctx.rotate(ed==1?Math.PI/2:-Math.PI/2);ctx.font=(T.L<60?'700 10px':'700 11px')+' Archivo,sans-serif';ctx.fillStyle='#1d2228';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('START',0,1);ctx.restore()}}
+
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(3,Math.max(1,r.width/960*(window.devicePixelRatio||1)));cv.width=Math.round(960*dpr);cv.height=Math.round(640*dpr);render()}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+
+// ---- Zeichnen ----
+let drawing=false;
+const toL=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*640]};
+cv.addEventListener('pointerdown',e=>{if(S.phase!=='play'||S.view!=null)return;const T=S.tasks[S.i];if(T.done)return;const p=toL(e),tol=e.pointerType==='touch'?34:24;
+  if(!T.user.length){if(Math.hypot(p[0]-T.p0[0],p[1]-T.p0[1])<tol){T.user=[T.p0.slice()];T.dev=[0];drawing=true}else flash('Setze am Startpunkt an.')}
+  else{const l=T.user[T.user.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<tol)drawing=true;else flash('Zeichne am Ende deiner Linie weiter – oder „Neu zeichnen“.')}
+  if(drawing)cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const T=S.tasks[S.i];const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){addPt(T,toL(ev));if(T.done)break}render()});
+const stop=()=>{if(drawing){drawing=false;render()}};cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+function addPt(T,p){let l=T.user[T.user.length-1];const d=Math.hypot(p[0]-l[0],p[1]-l[1]);if(d<3)return;const n=Math.ceil(d/3);
+  for(let k=1;k<=n;k++){let q=[l[0]+(p[0]-l[0])*k/n,l[1]+(p[1]-l[1])*k/n];const prev=T.user[T.user.length-1];
+    if(S.mode==='ziel'){const g=T.truePath[T.truePath.length-1];if(plen(T.user)>40&&Math.hypot(q[0]-g[0],q[1]-g[1])<14){T.user.push(g.slice());T.dev.push(devAt(T.Q,prev,g));finish(T);return}}
+    if(!inside(q[0],q[1])){const far=plen(T.user)>40&&Math.hypot(q[0]-T.p0[0],q[1]-T.p0[1])>40;
+      if(far){const ex=clipExit(prev,q);T.user.push(ex);T.dev.push(devAt(T.Q,prev,ex));finish(T);return}
+      q=[Math.min(R.x1-.5,Math.max(R.x0+.5,q[0])),Math.min(R.y1-.5,Math.max(R.y0+.5,q[1]))]}
+    T.user.push(q);T.dev.push(devAt(T.Q,prev,q))}}
+function finish(T){T.done=true;drawing=false;const e=T.user[T.user.length-1];T.seg=segIndex(T,sAt(e[0],e[1]));T.got=T.letters[T.seg]??'?';
+  let w=0,s=0;for(let i=1;i<T.user.length;i++){const l=Math.hypot(T.user[i][0]-T.user[i-1][0],T.user[i][1]-T.user[i-1][1]);w+=l;s+=l*T.dev[i]}T.mean=w?s/w:0;
+  if(S.mode==='ziel'){const P=T.truePath.filter((_,i)=>i%2==0),U=T.user,md=(A,B)=>{let s=0;for(const a of A){let m=1e9;for(const b of B){const d=(a[0]-b[0])**2+(a[1]-b[1])**2;if(d<m)m=d}s+=Math.sqrt(m)}return s/A.length};
+    T.d=(md(U,P)+md(P,U))/2;T.score=Math.round(Math.max(0,100*(1-T.d/50)));const g=P[P.length-1];if(Math.hypot(e[0]-g[0],e[1]-g[1])>14)flash('Du bist nicht am Ziel angekommen – das kostet Punkte.')}
+  else if(T.seg===T.startSeg)flash('Zurück am Start? Das kann nicht stimmen – zeichne neu.');ui()}
+
+// ---- Oberfläche ----
+function save(){try{localStorage.setItem('aequi-set2',JSON.stringify({mode:S.mode,niveau:S.niveau,word:S.word,code:S.code,hint:S.hint,arrows:S.arrows}))}catch(e){}}
+function tiles(){const W=S.phase==='setup'?S.word.split('').map(()=>({})):S.tasks;
+  wordEl.innerHTML=W.map((T,i)=>{let c='tile',t='';if(S.mode==='ziel'){c+=' num';if(T.confirmed){t=T.score;c+=T.score>=80?' ok':T.score>=50?' mid':' bad'}else if(S.phase==='play'&&i===S.i)c+=' cur';else t=i+1;return`<div class="${c}">${esc(t)}</div>`}if(T.confirmed){t=T.got;if(S.mode==='uebung'||S.revealAll)c+=T.seg===0?' ok':' bad'}else if(S.phase==='play'&&i===S.i)c+=' cur';return`<div class="${c}">${esc(t)}</div>`}).join('')}
+function ui(){tiles();const T=S.tasks[S.i];let h='';
+  if(S.phase==='setup'){h=`<h2>Spiel einrichten</h2>
+    <label>Modus</label><div class="seg"><button data-m="raetsel" class="${S.mode==='raetsel'?'on':''}">Rätsel</button><button data-m="uebung" class="${S.mode==='uebung'?'on':''}">Übung</button><button data-m="ziel" class="${S.mode==='ziel'?'on':''}">Ziel</button></div>
+    <p class="small" style="margin-top:6px">${S.mode==='raetsel'?'Jede Aufgabe liefert einen Buchstaben. Auflösung erst am Ende – das Lösungswort zeigt, ob alles stimmt.':S.mode==='uebung'?'Buchstaben wie im Rätsel, aber nach jeder Aufgabe wird die richtige Linie gezeigt.':'Start und Ziel sind vorgegeben. Bewertet wird, wie nah deine Linie am richtigen Verlauf liegt: 0–100 Punkte pro Aufgabe.'}</p>
+    <label for="niv">Niveau</label><select id="niv"><option value="einstieg">Einstieg (2–3 Ladungen, sehr breite Tore, Hilfslinien)</option><option value="standard">Standard (bis 5 Ladungen, breite Tore)</option><option value="knifflig">Knifflig (viele Ladungen, schmalere Tore)</option></select>
+    <details><summary>Für die Lehrkraft</summary>
+    <label for="w">Lösungswort (genau 5 Buchstaben = 5 Stufen; im Ziel-Modus nur für die Feldauswahl)</label><input type="text" id="w" maxlength="5" value="${esc(S.word)}" autocomplete="off">
+    <label for="c">Klassencode</label><input type="text" id="c" maxlength="12" value="${esc(S.code)}" autocomplete="off">
+    <p class="small" style="margin-top:6px">Gleiches Lösungswort, gleicher Code und gleiches Niveau ergeben für alle dieselben Felder. Neuer Code = neue Felder.</p></details>
+    <button id="go">Los geht’s</button>`}
+  else if(S.phase==='play'){const n=S.tasks.length;h=`<h2>Aufgabe ${S.i+1} von ${n}</h2>
+    <p class="small">${T.Q.length} Ladungen. Setze am Startpunkt an und zeichne die Äquipotenziallinie ${S.mode==='ziel'?'bis zum Ziel':'bis zum Rand'}. Absetzen ist erlaubt – am Linienende weiterzeichnen.</p>
+    <label class="chk"><input type="checkbox" id="hint" ${S.hint?'checked':''}> Winkel farbig anzeigen</label>
+    <label class="chk"><input type="checkbox" id="arr" ${S.arrows?'checked':''}> Feldrichtungspfeile einblenden</label>
+    <label class="chk"><input type="checkbox" id="hl" ${S.helpers?'checked':''}> Benachbarte Äquipotenziallinien zeigen</label>
+    ${S.mode==='ziel'?(T.reveal?`<div class="stat"><span>Punkte</span><b class="big" style="font-size:28px">${T.score}</b></div><div class="stat"><span>Ø Abstand zur richtigen Linie</span><b>${(T.d/12).toFixed(1).replace('.',',')} Kästchen</b></div><div class="stat"><span>Ø Abweichung von 90°</span><b>${T.mean.toFixed(1)}°</b></div><p style="margin-top:10px"><b style="color:${T.score>=80?'var(--ok)':T.score>=50?'var(--warn)':'var(--plus)'}">${T.score>=90?'Hervorragend!':T.score>=80?'Sehr gut!':T.score>=50?'Ordentlich.':'Da geht noch mehr.'}</b> Die grün gestrichelte Linie ist der richtige Verlauf.</p><button id="next">${S.i<n-1?'Nächste Aufgabe':'Zur Auswertung'}</button>`:`${T.done?`<div class="stat"><span>Ø Abweichung von 90°</span><b>${T.mean.toFixed(1)}°</b></div>`:''}<button id="ok" ${T.done?'':'disabled'}>Auswerten</button><button class="ghost" id="redo" ${T.user.length?'':'disabled'}>Neu zeichnen</button>`):`${T.done?`<div class="stat"><span>Angekommen bei</span><b class="big" style="font-size:24px">${esc(T.got)}</b></div><div class="stat"><span>Ø Abweichung von 90°</span><b>${T.mean.toFixed(1)}°</b></div>`:''}
+    ${T.reveal?`<p style="margin-top:10px"><b style="color:${T.seg===0?'var(--ok)':'var(--plus)'}">${T.seg===0?'Richtig!':'Leider daneben.'}</b> ${T.seg===0?'':'Die gestrichelte Linie zeigt den richtigen Verlauf – richtig wäre „'+esc(T.letters[0])+'“.'}</p>
+      <button id="next">${S.i<n-1?'Nächste Aufgabe':'Zur Auswertung'}</button>`:`
+    <button id="ok" ${T.done?'':'disabled'}>Buchstaben übernehmen</button><button class="ghost" id="redo" ${T.user.length?'':'disabled'}>Neu zeichnen</button>`}`}
+    <button class="ghost" id="abort" style="margin-top:18px">Spiel abbrechen</button>`}
+  else if(S.mode==='ziel'){const tot=S.tasks.reduce((a,t)=>a+t.score,0),mx=S.tasks.length*100;
+    h=`<h2>Deine Punkte</h2><div class="big">${tot} <span style="font-size:20px">/ ${mx}</span></div><p class="small">${tot>=.8*mx?'Sehr genau gezeichnet!':tot>=.5*mx?'Gute Arbeit – schau dir die Abweichungen an.':'Schau dir die richtigen Linien an und versuch es nochmal.'}</p>
+    <table><thead><tr><th>Nr.</th><th style="text-align:right">Punkte</th><th style="text-align:right">Ø Abstand</th><th></th></tr></thead><tbody>
+    ${S.tasks.map((t,i)=>`<tr><td>${i+1}</td><td class="n"><b>${t.score}</b></td><td class="n">${(t.d/12).toFixed(1).replace('.',',')} K.</td><td><button class="ghost" data-v="${i}" style="margin:0;min-height:36px;padding:4px 8px">${S.view===i?'angezeigt':'ansehen'}</button></td></tr>`).join('')}</tbody></table>
+    <p class="small">K. = Kästchen des Gitters</p><button class="ghost" id="again">Neues Spiel</button>`}
+  else{const got=S.tasks.map(t=>t.got).join(''),okc=S.tasks.filter(t=>t.seg===0).length,show=S.mode==='uebung'||S.revealAll;
+    h=`<h2>Dein Lösungswort</h2><div class="big">${esc(got)}</div>
+    ${show?`<p>${okc} von ${S.tasks.length} Linien richtig${okc===S.tasks.length?' – perfekt!':'.'} Gesucht war <b>${esc(S.word)}</b>.</p>`:`<p class="small">Ergibt das ein sinnvolles Wort? Dann hast du überall senkrecht gezeichnet.</p>`}
+    <table><thead><tr><th>Nr.</th><th>Buchst.</th><th style="text-align:right">Ø Abw.</th><th></th></tr></thead><tbody>
+    ${S.tasks.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t.got)}</b>${show?(t.seg===0?' ✓':' ✗'):''}</td><td class="n">${t.mean.toFixed(1)}°</td><td><button class="ghost" data-v="${i}" style="margin:0;min-height:36px;padding:4px 8px">${S.view===i?'angezeigt':'ansehen'}</button></td></tr>`).join('')}</tbody></table>
+    ${show?'':'<button id="rev">Auflösung anzeigen</button>'}<button class="ghost" id="again">Neues Spiel</button>`}
+  panel.innerHTML=h;
+  const $=id=>document.getElementById(id);
+  panel.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;S.hint=S.mode!=='raetsel';save();ui();render()});
+  if($('niv')){$('niv').value=S.niveau;$('niv').onchange=e=>{S.niveau=e.target.value;save()}}
+  if($('go'))$('go').onclick=()=>{const w=($('w').value||'').toUpperCase().replace(/[^A-ZÄÖÜ]/g,'');if(w.length!==5){flash('Das Lösungswort braucht genau 5 Buchstaben.');return}
+    S.word=w;S.code=($('c').value||'').trim();save();$('go').textContent='Felder werden berechnet …';$('go').disabled=true;
+    setTimeout(()=>{S.helpers=S.niveau==='einstieg';makeTasks();S.phase='play';S.i=0;S.view=null;S.revealAll=false;ui();render()},30)};
+  if($('hint'))$('hint').onchange=e=>{S.hint=e.target.checked;save();render()};
+  if($('arr'))$('arr').onchange=e=>{S.arrows=e.target.checked;save();render()};
+  if($('hl'))$('hl').onchange=e=>{S.helpers=e.target.checked;render()};
+  if($('redo'))$('redo').onclick=()=>{T.user=[];T.dev=[];T.done=false;T.seg=null;ui();render()};
+  if($('ok'))$('ok').onclick=()=>{T.confirmed=true;if(S.mode!=='raetsel'){T.reveal=true;ui();render()}else advance()};
+  if($('next'))$('next').onclick=advance;
+  panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.view=+b.dataset.v;ui();render()});
+  if($('rev'))$('rev').onclick=()=>{S.revealAll=true;if(S.view==null)S.view=0;ui();render()};
+  if($('abort')){let armed=false;$('abort').onclick=()=>{if(!armed){armed=true;$('abort').textContent='Wirklich abbrechen? Nochmal tippen';$('abort').style.borderColor='var(--plus)';setTimeout(()=>{if($('abort')){armed=false;$('abort').textContent='Spiel abbrechen';$('abort').style.borderColor=''}},3500);return}
+    drawing=false;S.phase='setup';S.view=null;S.revealAll=false;showDemo();ui()}}
+  if($('again'))$('again').onclick=()=>{S.phase='setup';S.view=null;S.revealAll=false;showDemo();ui()}}
+function advance(){if(S.i<S.tasks.length-1){S.i++;ui();render()}else{S.phase='end';S.view=0;ui();render()}}
+function showDemo(){const T=genTask(.45,mkRng(7));T.letters=Array.from({length:T.N},(_,j)=>j?'':'');T.startSeg=segIndex(T,T.s0);T.user=[];T.dev=[];T.reveal=true;S.tasks=[T];S.i=0;render()}
+showDemo();ui();resize();
+}
+</script>
+</body>
+</html>
